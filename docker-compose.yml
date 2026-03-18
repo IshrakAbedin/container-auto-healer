@@ -1,0 +1,40 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Auto-Heal Demo Stack
+#
+# Both services use FROM scratch images — zero-byte base with no shell or
+# tools, so Docker's built-in HEALTHCHECK cannot be used. Health checking is
+# handled entirely by healer.py, which polls /health over HTTP from the host.
+#
+# Each service binary runs with GOMAXPROCS=1 (set in main.go). This is
+# required for the cpu-spike chaos scenario: with a single OS thread available
+# for Go goroutines, a LockOSThread spin-loop starves the HTTP server of any
+# thread to run on, making /health genuinely time out.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  service-alpha:
+    build:
+      context: ./service-alpha
+    container_name: service-alpha
+    environment:
+      SERVICE_NAME: service-alpha
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    mem_limit: 64m
+    memswap_limit: 64m
+    restart: "no"
+
+  service-beta:
+    build:
+      context: ./service-beta
+    container_name: service-beta
+    environment:
+      SERVICE_NAME: service-beta
+      PORT: "8081"
+    ports:
+      - "8081:8081"
+    mem_limit: 64m
+    memswap_limit: 64m
+    restart: "no"
+    

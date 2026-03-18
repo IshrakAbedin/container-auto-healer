@@ -1,0 +1,14 @@
+# ── Build stage ────────────────────────────────────────────────────
+FROM golang:1.22-alpine AS builder
+WORKDIR /src
+COPY go.mod .
+COPY main.go .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /service .
+
+# ── Runtime stage ───────────────────────────────────────────────────
+# scratch = zero-byte base image. No shell, no wget, no nothing.
+# Health checking is done externally by healer.py over HTTP from the host.
+FROM scratch
+COPY --from=builder /service /service
+EXPOSE 8080
+ENTRYPOINT ["/service"]
